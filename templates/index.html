@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Email Security Checker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            max-width: 600px;
+            width: 100%;
+            padding: 40px;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        
+        .subtitle {
+            color: #666;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        
+        .input-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 500;
+        }
+        
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 10px;
+        }
+        
+        button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-check {
+            background: #667eea;
+            color: white;
+        }
+        
+        .btn-check:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-history {
+            background: #f0f0f0;
+            color: #333;
+        }
+        
+        .btn-history:hover {
+            background: #e0e0e0;
+        }
+        
+        .results {
+            margin-top: 30px;
+            display: none;
+        }
+        
+        .results.show {
+            display: block;
+        }
+        
+        .result-item {
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .result-domain {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+        
+        .result-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px 0;
+            font-size: 14px;
+        }
+        
+        .result-label {
+            color: #666;
+        }
+        
+        .result-value {
+            font-weight: 500;
+        }
+        
+        .check-yes {
+            color: #4caf50;
+        }
+        
+        .check-no {
+            color: #f44336;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+        }
+        
+        .loading.show {
+            display: block;
+        }
+        
+        .spinner {
+            border: 4px solid #f0f0f0;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .error {
+            background: #ffebee;
+            color: #c62828;
+            padding: 12px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            display: none;
+        }
+        
+        .error.show {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔐 Email Security Checker</h1>
+        <p class="subtitle">Check MX, SPF, and DMARC records for your domains</p>
+        
+        <div class="error" id="error"></div>
+        
+        <div class="input-group">
+            <label for="domain">Enter Domain</label>
+            <input type="text" id="domain" placeholder="example.com">
+        </div>
+        
+        <div class="button-group">
+            <button class="btn-check" onclick="checkDomain()">Check Domain</button>
+            <button class="btn-history" onclick="viewResults()">View History</button>
+        </div>
+        
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Checking domain...</p>
+        </div>
+        
+        <div class="results" id="results"></div>
+    </div>
+    
+    <script>
+        function showError(msg) {
+            const errorDiv = document.getElementById('error');
+            errorDiv.textContent = msg;
+            errorDiv.classList.add('show');
+            setTimeout(() => errorDiv.classList.remove('show'), 5000);
+        }
+        
+        function showLoading() {
+            document.getElementById('loading').classList.add('show');
+        }
+        
+        function hideLoading() {
+            document.getElementById('loading').classList.remove('show');
+        }
+        
+        function displayResult(r) {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = `
+                <div class="result-item">
+                    <div class="result-domain">${r.domain}</div>
+                    <div class="result-row">
+                        <span class="result-label">MX Records:</span>
+                        <span class="result-value ${r.hasMX ? 'check-yes' : 'check-no'}">
+                            ${r.hasMX ? '✓ Yes' : '✗ No'}
+                        </span>
+                    </div>
+                    <div class="result-row">
+                        <span class="result-label">SPF:</span>
+                        <span class="result-value ${r.hasSPF ? 'check-yes' : 'check-no'}">
+                            ${r.hasSPF ? '✓ Yes' : '✗ No'}
+                        </span>
+                    </div>
+                    ${r.spfRecord ? `<div class="result-row"><span class="result-label">SPF Record:</span><span class="result-value" style="word-break: break-all; font-size: 12px;">${r.spfRecord}</span></div>` : ''}
+                    <div class="result-row">
+                        <span class="result-label">DMARC:</span>
+                        <span class="result-value ${r.hasDMARC ? 'check-yes' : 'check-no'}">
+                            ${r.hasDMARC ? '✓ Yes' : '✗ No'}
+                        </span>
+                    </div>
+                    ${r.dmarcRecord ? `<div class="result-row"><span class="result-label">DMARC Record:</span><span class="result-value" style="word-break: break-all; font-size: 12px;">${r.dmarcRecord}</span></div>` : ''}
+                </div>
+            `;
+            resultsDiv.classList.add('show');
+        }
+        
+        function checkDomain() {
+            const domain = document.getElementById('domain').value.trim();
+            if (!domain) {
+                showError('Please enter a domain');
+                return;
+            }
+            
+            showLoading();
+            
+            fetch('/api/check', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ domain })
+            })
+            .then(r => r.json())
+            .then(data => {
+                hideLoading();
+                displayResult(data);
+            })
+            .catch(err => {
+                hideLoading();
+                showError('Error checking domain: ' + err.message);
+            });
+        }
+        
+        function viewResults() {
+            window.location.href = '/results';
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Check History - Email Security Checker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+        
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 20px;
+        }
+        
+        h1 {
+            color: #333;
+        }
+        
+        .btn-home {
+            background: #667eea;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+        }
+        
+        .btn-home:hover {
+            background: #5568d3;
+        }
+        
+        .results-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        
+        .results-table thead {
+            background: #f9f9f9;
+        }
+        
+        .results-table th {
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            color: #333;
+            border-bottom: 2px solid #ddd;
+        }
+        
+        .results-table td {
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        .results-table tr:hover {
+            background: #f9f9f9;
+        }
+        
+        .check-yes {
+            color: #4caf50;
+            font-weight: 600;
+        }
+        
+        .check-no {
+            color: #f44336;
+            font-weight: 600;
+        }
+        
+        .record {
+            font-size: 12px;
+            color: #666;
+            word-break: break-all;
+        }
+        
+        .empty {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📋 Check History</h1>
+            <a href="/" class="btn-home">← Back Home</a>
+        </div>
+        
+        {{if .}}
+            <table class="results-table">
+                <thead>
+                    <tr>
+                        <th>Domain</th>
+                        <th>MX</th>
+                        <th>SPF</th>
+                        <th>DMARC</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{range .}}
+                    <tr>
+                        <td><strong>{{.Domain}}</strong></td>
+                        <td>
+                            {{if .HasMX}}
+                                <span class="check-yes">✓ Yes</span>
+                            {{else}}
+                                <span class="check-no">✗ No</span>
+                            {{end}}
+                        </td>
+                        <td>
+                            {{if .HasSPF}}
+                                <span class="check-yes">✓ Yes</span>
+                                {{if .SPFRecord}}<br><span class="record">{{.SPFRecord}}</span>{{end}}
+                            {{else}}
+                                <span class="check-no">✗ No</span>
+                            {{end}}
+                        </td>
+                        <td>
+                            {{if .HasDMARC}}
+                                <span class="check-yes">✓ Yes</span>
+                                {{if .DMARCRecord}}<br><span class="record">{{.DMARCRecord}}</span>{{end}}
+                            {{else}}
+                                <span class="check-no">✗ No</span>
+                            {{end}}
+                        </td>
+                    </tr>
+                    {{end}}
+                </tbody>
+            </table>
+        {{else}}
+            <div class="empty">
+                <p>No checks yet. <a href="/">Check a domain</a></p>
+            </div>
+        {{end}}
+    </div>
+</body>
+</html>

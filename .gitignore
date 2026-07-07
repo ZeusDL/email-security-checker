@@ -1,0 +1,4 @@
+﻿domain_checks.db
+*.exe
+*.log
+*.DS_Store
